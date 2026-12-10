@@ -3,8 +3,12 @@ package com.ferbo.sgp.tools.time;
 import java.math.BigDecimal;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Date;
@@ -677,6 +681,7 @@ private static Logger log = LogManager.getLogger(DateTool.class);
 		return resultado;
 	}
 	
+	@Deprecated
 	public static Date fechaVencimiento(Date fecha, int diasVencimiento, boolean esVigenciaNatural){
 		Date vencimiento = null;
 		Date fechaAux = null;
@@ -728,7 +733,23 @@ private static Logger log = LogManager.getLogger(DateTool.class);
 		}
 		return resultado;
 	}
+	
+	public static LocalDateTime toLocalDateTime(Date fecha) {
+		LocalDateTime resultado = null;
+		ZoneId systemDefault = null;
+		
+		try {
+			systemDefault = ZoneId.of("GMT-6");
+			resultado = fecha.toInstant().atZone(systemDefault).toLocalDateTime();
+		} catch(Exception ex) {
+			log.warn("Proboema para convertir a LocalDateTime: " + fecha, ex.getMessage());
+			resultado = null;
+		}
+		
+		return resultado;
+	}
 
+	@Deprecated
 	public static Date getManianaDate() throws SGPException {
 		Date hoy = now();
 		resetTime(hoy);
@@ -738,6 +759,46 @@ private static Logger log = LogManager.getLogger(DateTool.class);
 
 	public static List<String> getDiasSemana() {
 		return diasSemana;
+	}
+	
+	/**<p>Convierte un objeto LocalDate en java.util.Date (sólo por compatibilidad).</p>
+	 * 
+	 * <p>En lo sucesivo, debería usarse LocalDate y sus variantes del paquete
+	 * java.time.*
+	 * </p>
+	 * @param fecha Objeto LocalDate, el cual debería estar predeterminado con zona horaria
+	 * GMT-06:00
+	 * @return Objeto java.util.Date con zona horaria GMT-06:00.
+	 */
+	public static Date toDate(LocalDate fecha) {
+		if(fecha == null)
+			throw new IllegalArgumentException("Debe indicar una fecha.");
+		
+		ZoneOffset zonaGMT6 = ZoneOffset.of("-06:00");
+		Date toDate = Date.from(fecha.atStartOfDay(zonaGMT6).toInstant());
+		return toDate;
+	}
+	
+	public static Date toDate(LocalDateTime fecha) {
+		if(fecha == null)
+			throw new IllegalArgumentException("Debe indicar una fecha");
+		
+		ZoneOffset zonaGMT6 = ZoneOffset.of("-06:00");
+		Date toDate = Date.from(fecha.toInstant(zonaGMT6));
+		
+		return toDate;
+	}
+	
+	public static LocalTime toLocalTime(Date fechaHora) {
+		if(fechaHora == null)
+			throw new IllegalArgumentException("Debe indicar una fecha y hora.");
+		
+		ZoneOffset zonaGMT6 = ZoneOffset.of("-06:00");
+		LocalTime toLocalTime = Instant.ofEpochMilli(fechaHora.getTime())
+                .atOffset(zonaGMT6)
+                .toLocalTime();
+		
+		return toLocalTime;
 	}
 	
 }
